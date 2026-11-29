@@ -90,8 +90,9 @@
     "max-length": 24,
     "tooltip": false
   },
-  // niri equivalent of sway/workspaces: same static 1..10 strip, same click
-  // handlers. niri keeps named workspaces alive, so the placeholders persist.
+  // niri equivalent of sway/workspaces: same static 1..10 strip. Click
+  // handlers are niri-native — this module only renders under niri, so it
+  // can safely use niri commands (just as sway/workspaces uses swaymsg).
   "niri/workspaces": {
     "persistent-workspaces": {
       "1": [],
@@ -108,8 +109,8 @@
     "format": "",
     "tooltip": false,
     "on-click": "activate",
-    "on-click-right": "wofi --show window",
-    "on-click-middle": "/home/kk/.config/sway/app_switcher.sh"
+    "on-click-right": "niri msg action toggle-overview",
+    "on-click-middle": "/home/kk/.config/niri/app_switcher.sh"
   },
   "clock": {
     "format": "{:%b %d %H:%M}",
