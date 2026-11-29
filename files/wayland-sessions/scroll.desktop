@@ -1,9 +1,0 @@
-[Desktop Entry]
-Name=Scroll
-Comment=An i3-compatible Wayland compositor (sway) with a PaperWM layout
-Exec=scroll
-Type=Application
-# Sets XDG_CURRENT_DESKTOP=scroll, which waybar's launch.sh uses to pick the
-# right session config. Matches upstream's scroll.desktop. No
-# --unsupported-gpu: scroll does not perform sway's NVIDIA GPU check.
-DesktopNames=scroll;wlroots

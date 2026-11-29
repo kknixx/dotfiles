@@ -66,14 +66,13 @@
   },
   // Arch launcher. U+F303 is nf-linux-archlinux, which the bar's own Nerd
   // Font (CaskaydiaMono NF) provides — so this needs no image asset, no
-  // image module, and stays crisp at any size. Click opens the session's
-  // workspace overview via scripts/overview.sh: scroll's native animated
-  // overview under scroll, the Python layer-shell grid under sway.
+  // image module, and stays crisp at any size. Click opens the visual
+  // workspace overview (config/sway/workspace_overview.py).
   "custom/arch": {
     "format": "\uf303",
     "tooltip": true,
     "tooltip-format": "Workspace overview",
-    "on-click": "/home/kk/.config/waybar/scripts/overview.sh"
+    "on-click": "/home/kk/.config/sway/workspace_overview.py"
   },
   // Focused window's application only (app_id), e.g. "floorp". No title.
   "sway/window": {

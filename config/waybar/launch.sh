@@ -31,7 +31,6 @@ detect() {
     fi
     case "${XDG_CURRENT_DESKTOP:-}" in
         *Hyprland*) echo hyprland; return ;;
-        *scroll*)   echo sway;     return ;;
         *sway*)     echo sway;     return ;;
         *niri*)     echo niri;     return ;;
     esac

@@ -10,14 +10,7 @@ exec foot -a sway-keybinds -W 96x40 -f 'CaskaydiaMono Nerd Font:size=12' -e sh -
         sleep 0.05
         i=$((i+1))
     done
-    # Parse the config of the session that is actually running. The whole
-    # body sits inside a single-quoted sh -c string, so use double quotes
-    # only in here.
-    case "${XDG_CURRENT_DESKTOP:-}" in
-        *scroll*) conf="$HOME/.config/scroll/config" ;;
-        *)        conf="$HOME/.config/sway/config" ;;
-    esac
-    grep -E "^[[:space:]]*bindsym" "$conf" |
+    grep -E "^[[:space:]]*bindsym" "$HOME/.config/sway/config" |
         sed -E "s/^[[:space:]]*bindsym[[:space:]]+//;
                 s/exec --no-startup-id /exec /;
                 s/exec /  ->  /" |

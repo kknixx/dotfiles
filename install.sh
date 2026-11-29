@@ -94,9 +94,6 @@ if [ "$INSTALL_DEPS" -eq 1 ]; then
       # GPU module (scripts/gpu.sh) needs nvidia-smi from nvidia-utils.
       pkg_install nvidia-utils 2>/dev/null || \
         warn "nvidia-utils not in repos — install it with your NVIDIA driver (GPU module needs nvidia-smi)"
-      # Scroll compositor (the default session on this branch; sway stays as
-      # the fallback session). AUR: sway-scroll bundles its own wlroots.
-      aur_install sway-scroll
       # AUR-only: TUIs the bar/handlers launch, plus a light polkit agent.
       aur_install bluetui impala lxpolkit
       ;;
@@ -212,7 +209,6 @@ install_config_dir() {
 
 log "3/7 Installing configs"
 install_config_dir "$REPO_DIR/config/sway"    "$TARGET_HOME/.config/sway"
-install_config_dir "$REPO_DIR/config/scroll"  "$TARGET_HOME/.config/scroll"
 install_config_dir "$REPO_DIR/config/waybar"  "$TARGET_HOME/.config/waybar"
 install_config_dir "$REPO_DIR/config/dunst"   "$TARGET_HOME/.config/dunst"
 install_config_dir "$REPO_DIR/config/foot"    "$TARGET_HOME/.config/foot"
@@ -222,7 +218,7 @@ install_config_dir "$REPO_DIR/config/niri"    "$TARGET_HOME/.config/niri"
 
 # Rewrite the absolute /home/kk paths baked into the configs to this user's
 # $HOME (sway/config, waybar/config.sway, waybar/launch.sh, niri/config.kdl).
-for d in "$TARGET_HOME/.config/sway" "$TARGET_HOME/.config/scroll" "$TARGET_HOME/.config/waybar" "$TARGET_HOME/.config/niri"; do
+for d in "$TARGET_HOME/.config/sway" "$TARGET_HOME/.config/waybar" "$TARGET_HOME/.config/niri"; do
   [ -d "$d" ] || continue
   grep -rlI '/home/kk' "$d" 2>/dev/null | while read -r f; do
     sed -i "s|/home/kk|$TARGET_HOME|g" "$f"
@@ -263,16 +259,15 @@ mkdir -p "$TARGET_HOME/Pictures"
 cp -a "$REPO_DIR"/wallpaper/* "$TARGET_HOME/Pictures/" 2>/dev/null || \
   warn "no wallpaper files found in repo"
 
-# ---------------------------------------------- 6. session entries
-# scroll needs no GPU flag; sway on NVIDIA needs --unsupported-gpu.
-# User-level entries survive package updates (system copies get reverted).
-log "6/7 Installing session entries (scroll default, sway fallback)"
+# ---------------------------------------------- 6. sway session entry (NVIDIA)
+# On NVIDIA proprietary drivers sway must launch with --unsupported-gpu or it
+# refuses to start ("Proprietary Nvidia drivers are in use"). The user-level
+# entry is preferred over editing /usr/share/wayland-sessions/sway.desktop,
+# which gets reverted on every sway package update.
+log "6/7 Installing sway session entry (--unsupported-gpu for NVIDIA)"
 SESSION_DIR="$TARGET_HOME/.local/share/wayland-sessions"
-install -Dm644 "$REPO_DIR/files/wayland-sessions/scroll.desktop" "$SESSION_DIR/scroll.desktop"
 install -Dm644 "$REPO_DIR/files/wayland-sessions/sway.desktop" "$SESSION_DIR/sway.desktop"
-echo "sessions: $SESSION_DIR/{scroll,sway}.desktop"
-echo "  scroll: Exec=scroll (no GPU flag needed)"
-echo "  sway:   Exec=sway --unsupported-gpu (NVIDIA fallback)"
+echo "session: $SESSION_DIR/sway.desktop (Exec=sway --unsupported-gpu)"
 
 # --------------------------------------------------------- 7. verify
 log "7/7 Verifying"
@@ -285,8 +280,7 @@ if [ "$INSTALL_GTK" -eq 1 ]; then
   warn "or GTK falls back to defaults."
 fi
 
-command -v scroll && scroll --version 2>/dev/null | head -1 || warn "scroll not on PATH (Arch: AUR sway-scroll)"
-command -v sway && sway --version 2>/dev/null | head -1 || warn "sway not on PATH (fallback session)"
+command -v sway && sway --version 2>/dev/null | head -1 || warn "sway not on PATH"
 if [ -x "$TARGET_HOME/.local/bin/waybar" ]; then
   "$TARGET_HOME/.local/bin/waybar" --version 2>/dev/null | tail -1 || true
 else
@@ -304,19 +298,18 @@ log "Done"
 cat <<EOF
 
 Next steps:
-  1. Log out and pick "Scroll" at your login manager (GDM/SDDM).
-     sway remains installed as the fallback session.
+  1. Log out and pick "Sway" at your login manager (GDM/SDDM).
+     The entry passes --unsupported-gpu for NVIDIA.
   2. waybar starts automatically via sway's exec_always in the config.
   3. nvidia-smi must work for the GPU module -- verify: nvidia-smi -L
 
 NVIDIA notes:
-  - Scroll does NOT need --unsupported-gpu (no sway-style GPU check).
   - Ensure nvidia-drm modeset=1 (kernel param nvidia-drm.modeset=1, or
     /etc/modprobe.d/nvidia-drm.conf containing:
       options nvidia-drm modeset=1)
-  - No DPMS timer on purpose: unattended GPU power-off can leave the
-    display black on nvidia-drm wake. Lock with Mod+L; switch the monitor
-    off manually with Mod+Shift+O.
+  - This config deliberately has NO swayidle DPMS timer: unattended GPU
+    power-off can leave the display black on nvidia-drm wake. Lock with
+    Mod+L; switch the monitor off manually with Mod+Shift+O.
 
 Branch layout: sway-ryzen is a self-contained sway port (sway + bar + dunst
 + foot + keyd). The main branch holds the niri setup. They share

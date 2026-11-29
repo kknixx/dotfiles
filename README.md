@@ -55,35 +55,6 @@ cat /etc/modprobe.d/nvidia-drm.conf      # options nvidia-drm modeset=1
 can leave the display permanently black on `nvidia-drm` wake. Lock with
 `Mod+L`; switch the monitor off manually with `Mod+Shift+O`.
 
-## Scroll session (branch `scroll-ryzen`)
-
-`scroll-ryzen` swaps the default session from sway to
-[Scroll](https://github.com/dawsers/scroll) — a sway fork with a
-PaperWM-style scrolling layout. The sway session stays installed as a
-fallback; both entries appear at GDM.
-
-- **IPC is unchanged**: scroll exports `SWAYSOCK`, so waybar and every
-  `swaymsg`-based script work without modification.
-- **autotiling is sway-session-only** — scroll's scroller arranges columns
-  itself and has no split command to drive.
-- **No `--unsupported-gpu`** — scroll skips sway's NVIDIA GPU check.
-
-Extra binds under scroll:
-
-| keybind | action |
-|---|---|
-| `Super` (tap) | native animated workspace overview (`scale_workspace overview`) |
-| `Mod+Shift+Tab` | all-workspaces overview (`scale_workspaces toggle`) |
-| `Mod+Shift+,` / `Mod+Shift+.` | zoom workspace ∓5% (`scale_workspace incr`) |
-| `Mod+Ctrl+.` | reset workspace zoom |
-| `Mod+Space` | easymotion window jump (`jump active`) |
-| `Mod+[` / `Mod+]` | insert next window horizontally / vertically (`set_mode`) |
-| `Mod+M` | maximize column (`toggle_size this 1.0 1.0`) |
-| `Mod+R` / `Mod+Shift+R` | cycle column width (`cycle_size h next/prev`) |
-
-Animations ship enabled with upstream Scroll's defaults (Bezier/spring/decay
-curves) — see the `animations` block in `config/scroll/config`.
-
 ## What gets installed
 
 - **sway** (i3-compatible tiling Wayland compositor) + **autotiling**
