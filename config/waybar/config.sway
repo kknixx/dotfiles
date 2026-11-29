@@ -135,11 +135,14 @@
       "weeks-pos": "right",
       "on-scroll": 1,
       "format": {
-        "months": "<span color='#ffead3'><b>{}</b></span>",
-        "days": "<span color='#ecc6d9'><b>{}</b></span>",
-        "weeks": "<span color='#99ffdd'><b>W{:%V}</b></span>",
-        "weekdays": "<span color='#ffcc66'><b>{}</b></span>",
-        "today": "<span color='#ff6699'><b><u>{}</u></b></span>"
+        // Colours live in style.css (#clock.calendar-*) so the calendar is
+        // themed in one place. clock.cpp rewrites these classes into Pango
+        // colours and emits only #rrggbb, so solid values are required.
+        "months": "<span class='months'><b>{}</b></span>",
+        "days": "<span class='days'><b>{}</b></span>",
+        "weeks": "<span class='weeks'><b>W{:%V}</b></span>",
+        "weekdays": "<span class='weekdays'><b>{}</b></span>",
+        "today": "<span class='today'><b>{}</b></span>"
       }
     }
   },

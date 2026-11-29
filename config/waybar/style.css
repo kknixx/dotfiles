@@ -150,10 +150,79 @@ window#waybar {
   background-color: rgba(0, 0, 0, 0.70);
 }
 
-tooltip * {
-  padding: 1px;
-  background-color: @tooltip;
+/* ---- Tooltips: GNOME (Adwaita / Yaru dark) look ----------------------------
+   Replaces the old flat `tooltip *` rule, which painted a hard #1a1b26
+   rectangle onto every child: square corners (the global `* { border-radius: 0 }`
+   above also hit the tooltip window), 1px padding, monospace text and no
+   breathing room.
+
+   Both nodes are styled: GTK3 draws the card on the inner box carrying the
+   "background" style class, and the installed GTK theme (Slickness-Reborn,
+   gtk-widgets.css:1815) also paints `tooltip, tooltip.background` with
+   @theme_base_color. These rules win over it because waybar loads its
+   stylesheet at STYLE_PROVIDER_PRIORITY_USER (client.cpp:274) while the theme
+   loads at PRIORITY_THEME, and USER beats THEME at equal specificity.
+   Background, border and radius go on the .background node; the outer window
+   only needs its background cleared so the theme's opaque square cannot show
+   through behind the rounded card.
+
+   GNOME's tooltip is a near-black card: generous radius, roomy padding, the UI
+   font rather than a terminal font. These rules are global on purpose, so every
+   module's popup (clock/calendar, cpu, memory, temperature, network, battery,
+   ...) looks the same. */
+tooltip {
+  background-color: transparent;
+  border: none;
+  padding: 0;
 }
+
+tooltip.background {
+  background-color: rgba(0, 0, 0, 0.88);
+  /* Adwaita has no border, only a shadow — but a wayland popup surface clips
+     box-shadow at its edges, so a hairline stands in for the shadow's edge. */
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+/* Children stay transparent: any child painting its own background squares off
+   the rounded corners, which is what made these look like flat panels. */
+tooltip * {
+  background-color: transparent;
+  padding: 0;
+}
+
+/* text colour and font */
+tooltip label {
+  color: #ffffff;
+  /* Ubuntu ships Ubuntu Sans; Cantarell is GNOME's default. Nerd Font glyphs
+     still resolve through fontconfig fallback, so nothing loses its icon. */
+  font-family: "Ubuntu Sans", "Cantarell", sans-serif;
+  font-size: 14px;
+  padding: 0;
+}
+
+/* The calendar stays monospaced so its year grid lines up. That comes from the
+   <tt> in the clock's tooltip-format, which Pango applies as a font attribute
+   on the span — CSS cannot target it (a <tt> is not a GTK CSS node), so no rule
+   is needed here. */
+
+/* ---- Calendar colours (clock tooltip) --------------------------------------
+   clock.cpp maps these classes to Pango colour attributes: it adds the class to
+   the clock label's style context, reads the resolved colour, and rewrites
+   `class='today'` into `color='#rrggbb'` in the markup. So the calendar is
+   themed from here instead of five hardcoded hex spans in the config.
+
+   Solid greys on purpose, NOT rgba(): that rewrite keeps only the RGB
+   components, so an alpha value would silently collapse to full opacity and
+   the dimming would be lost. Adwaita-ish hierarchy: bright months, mid-grey
+   days, dim weekdays, dimmest week numbers, and one accent for today. */
+#clock.calendar-months   { color: #ffffff; }
+#clock.calendar-days     { color: #e6e6e6; }
+#clock.calendar-weekdays { color: #a0a0a0; }
+#clock.calendar-weeks    { color: #6e6e6e; }
+#clock.calendar-today    { color: @accent; }
+
 
 /* Ampere: pill around the CPU/MEM/thermo dials.
    Dark translucent like the workspace pills (rgba(255,255,255,0.12)).
