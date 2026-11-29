@@ -93,6 +93,12 @@
   // niri equivalent of sway/workspaces: same static 1..10 strip. Click
   // handlers are niri-native — this module only renders under niri, so it
   // can safely use niri commands (just as sway/workspaces uses swaymsg).
+  //
+  // NOTE: waybar's niri/workspaces module does NOT read
+  // "persistent-workspaces" (only the sway module does). The strip is
+  // static here because niri's config declares `workspace "1".."10"`, so
+  // all ten always exist. If those declarations are ever dropped, the niri
+  // bar loses its empty-dot placeholders while sway keeps them.
   "niri/workspaces": {
     "persistent-workspaces": {
       "1": [],
