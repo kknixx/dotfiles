@@ -1,20 +1,12 @@
 // Niri config - migrated from sway
 // Config is live-reloaded on save. Show keybinds: Mod+/
 
-// Layout: 2px gaps + 2px cyber-pink border + pink glow on focus
+// Layout: stock sway-like — zero gaps, plain 2px border, no glow or shadow.
 layout {
     // A single (new) column/workspace centers on screen instead of docked left.
     always-center-single-column
 
-    gaps 2
-    // Negative struts cancel the outer half of the gap → windows touch screen
-    // edges (zero outer gaps) while keeping 2px between windows.
-    struts {
-        left -2
-        right -2
-        top -2
-        bottom -2
-    }
+    gaps 0
 
     // Disable the glow ring, use a border like sway did
     focus-ring {
@@ -26,17 +18,6 @@ layout {
         active-color "#AF1680"
         inactive-color "rgba(0, 0, 0, 0)"
         urgent-color "#AF1680"
-    }
-
-    // Soft pink halo on the focused window (native Gaussian box-shadow).
-    shadow {
-        on
-        offset x=0 y=0
-        softness 24
-        spread 4
-        draw-behind-window true
-        color "rgba(175, 22, 128, 0.55)"
-        inactive-color "rgba(175, 22, 128, 0.15)"
     }
 }
 
@@ -96,24 +77,8 @@ window-rule {
     open-on-workspace "10"
 }
 
-// State-dependent corner radius for all apps (native equivalent of
-// Nathanaelrc/rounded-windows, but focus-aware): the focused window's TOP
-// corners are rounded, unfocused windows go fully square.
-// geometry-corner-radius sets the radius (TL TR BR BL); clip-to-geometry
-// force-rounds the window CONTENT, not just the border/glow. is-active
-// matches the xdg Activated state, and niri re-evaluates window-rules on
-// every focus change, so this flips live when focus moves.
-window-rule {
-    match is-active=true
-    // Top corners only (TL TR BR BL) — bottom stays square.
-    geometry-corner-radius 14 14 0 0
-    clip-to-geometry true
-}
-window-rule {
-    match is-active=false
-    geometry-corner-radius 0
-    clip-to-geometry false
-}
+// (Rounded corners removed: stock sway-like decorations use square windows
+// with the plain 2px border only.)
 
 // Autostart (sway's exec lines + dotfriedrice's niri services)
 // The session is launched via niri.service (systemd user manager), which
@@ -184,10 +149,10 @@ window-rule {
 }
 
 binds {
-    // Overview: bound to Mod+Grave (`). Tapping Super alone triggers this via
-    // keyd (/etc/keyd/default.conf: leftmeta tap -> M-grave); niri itself
-    // cannot bind a lone modifier key (niri discussion #4142).
-    Mod+Grave repeat=false { toggle-overview; }
+    // Overview: Mod+Grave (a bare Super tap, via keyd) opens the shared
+    // workspace grid — the same overlay sway uses. niri's native overview is
+    // still reachable with: niri msg action toggle-overview
+    Mod+Grave repeat=false { spawn "/home/kk/.config/sway/workspace_overview.py"; }
 
     // Basics
     Mod+Return { spawn "foot"; }
