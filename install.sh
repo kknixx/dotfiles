@@ -201,9 +201,11 @@ install_config_dir() {
     warn "backed up existing $dst files to *.pre-install.$stamp"
   fi
   # Copy only real files, never caches or editor leftovers. rsync is avoided
-  # so the script has no extra runtime dependency.
+  # so the script has no extra runtime dependency. The tests/ tree (fixtures +
+  # unit tests for workspace_overview.py) is developer-only, so it is skipped.
   ( cd "$src" && find . -type f \
       ! -path '*/__pycache__/*' ! -name '*.pyc' \
+      ! -path './tests/*' \
       ! -name '*.bak' ! -name '*.bak.*' ! -name '*.orig' \
       ! -name '*.pre-install.*' ! -name '*~' \
       -exec install -Dm644 {} "$dst"/{} \; )
