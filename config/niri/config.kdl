@@ -125,17 +125,35 @@ spawn-at-startup "lxpolkit"
 spawn-at-startup "dunst"
 spawn-at-startup "swaybg" "-m" "fill" "-i" "/home/kk/Pictures/jack-b-sV65Qzj0GQM-unsplash.jpg"
 spawn-at-startup "/usr/bin/gnome-keyring-daemon" "--start" "--components=secrets,ssh,pkcs11"
-// dotfriedrice bar backends. mpd runs as a systemd user service (enabled);
-// mpd-mpris after a beat, elephant + walker service for the launcher.
-spawn-sh-at-startup "sleep 1; exec mpd-mpris"
+// dotfriedrice bar backends. mpd + mpd-mpris are NOT run as of 2026-11-28:
+// the mpd systemd user service is disabled (its library was empty —
+// music_directory pointed at an empty ~/media/music — 0 songs, 70MB freed).
+// To restore: systemctl --user enable --now mpd, re-add the mpd-mpris spawn
+// line below, and uncomment the "mpd" module in ~/.config/waybar/config.niri.
+// spawn-sh-at-startup "sleep 1; exec mpd-mpris"
 // Follow rule-pinned windows: switch to their workspace on open/move
 spawn-at-startup "python3" "/home/kk/.config/niri/ws_follow.py"
 spawn-at-startup "elephant"
 spawn-at-startup "walker" "--gapplication-service"
-// Local waybar build (upstream + niri/workspace-strip patch). Absolute path
-// so the stock distro binary is never picked up by PATH.
-spawn-at-startup "/home/kk/.local/bin/waybar"
-spawn-at-startup "cairo-dock"
+// Local waybar build (ampersand fork + niri/workspace-strip module). Explicit
+// absolute path so the stock distro binary is never picked up by PATH.
+// Launch goes through the shared launcher, which picks config.niri here and
+// config.hyprland under Hyprland (see ~/.config/waybar/launch.sh).
+spawn-at-startup "/home/kk/.config/waybar/launch.sh"
+// Hold cairo-dock until waybar's layer surface is registered (i.e. the bar
+// is actually up), instead of guessing a delay. Times out after ~15s so the
+// dock still starts if waybar ever fails.
+// Uses the locally-patched binary (~/.local/cd-patched): single left-edge
+// dock, top-aligned, with the LAST icon (the Arch GMenu applet) pinned to the
+// bottom of the SAME column. The patch is a single-surface, single-edge-anchor
+// design (extended vertical dock) so the exclusive zone / space reservation is
+// kept (niri tiles from x~119px). The pin lives in default-view.c
+// (_cd_pin_last_icon_to_far_end) + a full-surface input region in
+// dock-facility.c so the pinned icon is hoverable/clickable.
+// (The EARLIER two-dock / second-anchor patch was reverted — it voided the
+//  reservation. This single-surface version does not.)
+spawn-sh-at-startup "n=0; until niri msg layers 2>/dev/null | grep -q waybar; do sleep 0.1; n=$((n+1)); [ $n -gt 150 ] && break; done; exec $HOME/.local/cd-patched/bin/cairo-dock"
+
 // POWER SAVING DISABLED 2026-09-19: GPU DPMS power-off (niri msg action
 // power-off-monitors / ddcutil standby) is unreliable on nvidia-drm
 // modeset=1 — the monitor's wake cycle can leave the display permanently
@@ -172,9 +190,9 @@ binds {
     Mod+Grave repeat=false { toggle-overview; }
 
     // Basics
-    Mod+Return { spawn "ghostty"; }
+    Mod+Return { spawn "foot"; }
     Mod+Q { close-window; }
-    Mod+D { spawn "wofi" "--show=drun"; }
+    Mod+D { spawn "wofi" "--show=drun" "--insensitive"; }
     // Pop cairo-dock up / tuck it away. DBus ShowDock verified empirically on
     // 3.6.102 to flip visibility on every call (argument ignored) — no
     // restart, no config change, independent of Mod+P dockmode.
@@ -302,3 +320,8 @@ binds {
     // Escape hatch if an app grabs all shortcuts (e.g. remote desktop)
     Mod+Shift+I { toggle-keyboard-shortcuts-inhibit; }
 }
+
+// dock notification badges (cairo-dock + Wayland bridge)
+spawn-at-startup "python3" "/home/kk/.config/cairo-dock/notif-badge-bridge.py"
+// workspace-number badges on running app icons (cairo-dock SetEmblem)
+spawn-at-startup "python3" "/home/kk/.config/cairo-dock/workspace-badge-bridge.py"
