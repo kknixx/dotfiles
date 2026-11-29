@@ -95,10 +95,10 @@ exec --no-startup-id /usr/bin/gnome-keyring-daemon --start "--components=secrets
 # Wallpaper: NOT set here. 'output * bg' spawns sway's own swaybg process;
 # the bar's config already starts swaybg explicitly, so having both ran two
 # identical wallpapers. swaybg is started once in the autostart below.
-exec --no-startup-id swaybg -m fill -i /home/kk/Pictures/jack-b-sV65Qzj0GQM-unsplash.jpg
-# Bar: the shared launcher picks config.sway under sway and config.niri under
-# niri (see ~/.config/waybar/launch.sh). exec_always so a reload re-creates
-# the bar; launch.sh itself pkills stale instances.
+exec --no-startup-id swaybg -m fill -i /home/kk/Pictures/nerivill-seagull-1912620.jpg
+# Bar: niri and sway both load config.sway (one shared customized bar); see
+# ~/.config/waybar/launch.sh. exec_always so a reload re-creates the bar;
+# launch.sh itself pkills stale instances.
 exec_always /home/kk/.config/waybar/launch.sh
 # Dynamic split tiling, sway's stand-in for niri's column layout.
 # Must be ONE command: as two separate exec_always lines sway runs them

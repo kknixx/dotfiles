@@ -13,11 +13,15 @@ layout {
         off
     }
 
+    // Border colors match sway's exactly (config/sway/config):
+    //   client.focused   #008080 (teal)
+    //   client.unfocused #888888 (grey)
+    //   client.urgent    #008080 (teal)
     border {
         width 2
-        active-color "#AF1680"
-        inactive-color "rgba(0, 0, 0, 0)"
-        urgent-color "#AF1680"
+        active-color "#008080"
+        inactive-color "#888888"
+        urgent-color "#008080"
     }
 }
 
@@ -97,7 +101,7 @@ window-rule {
 // and apps launch slowly.
 spawn-at-startup "lxpolkit"
 spawn-at-startup "dunst"
-spawn-at-startup "swaybg" "-m" "fill" "-i" "/home/kk/Pictures/jack-b-sV65Qzj0GQM-unsplash.jpg"
+spawn-at-startup "swaybg" "-m" "fill" "-i" "/home/kk/Pictures/nerivill-seagull-1912620.jpg"
 spawn-at-startup "/usr/bin/gnome-keyring-daemon" "--start" "--components=secrets,ssh,pkcs11"
 // dotfriedrice bar backends. mpd + mpd-mpris are NOT run as of 2026-11-28:
 // the mpd systemd user service is disabled (its library was empty —
