@@ -26,12 +26,19 @@ output "HDMI-A-2" {
     scale 1.3333333
 }
 
-// Hot corners: DISABLED. niri defaults to opening the overview when the
-// pointer hits the top-left corner; that native overview is replaced by the
-// shared Python grid (Mod+Grave / Arch launcher), so the hot corner would be
-// a second, inconsistent way in. An empty block declares no active corners.
+// Hot corners: DISABLED. niri opens its overview when the pointer hits the
+// top-left corner; that native overview is replaced by the shared Python grid
+// (Mod+Grave / Arch launcher), so the hot corner would be a second,
+// inconsistent way in.
+//
+// `off` is a REQUIRED child node here, not an empty block: niri's HotCorners
+// struct has an `off: bool` field, and src/niri.rs returns early only when it
+// is set. An empty block leaves off=false, which then falls through to "if the
+// user didn't explicitly set any corners, we default to top-left" — i.e. an
+// empty block keeps the corner ACTIVE. Verified against niri 26.04 source.
 gestures {
     hot-corners {
+        off
     }
 }
 
