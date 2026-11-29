@@ -69,6 +69,14 @@ class NiriBackendTests(unittest.TestCase):
             ["niri", "msg", "action", "focus-workspace", "3"])
         self.assertEqual(run.call_args.args[0][-1], "3")
 
+    def test_focus_does_nothing_for_unknown_name(self):
+        # No numeric fallback: an unknown name must be a no-op, not a guess
+        # that could focus a different workspace holding that index.
+        b = wo.NiriBackend(ws_json=load("niri_workspaces.json"), win_json=[])
+        with mock.patch.object(wo.subprocess, "run") as run:
+            b.focus("99")
+        run.assert_not_called()
+
 
 class SwayBackendTests(unittest.TestCase):
     def test_workspaces_and_focus(self):

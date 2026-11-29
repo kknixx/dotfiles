@@ -226,9 +226,10 @@ class NiriBackend:
 
     def focus(self, name):
         # C2: niri parses an integer as an index, so send the resolved idx.
+        # If the workspace was renamed/removed since the grid loaded, a bare
+        # numeric fallback could focus a *different* workspace that now holds
+        # that index — safer to do nothing than to jump to the wrong place.
         index = self.index_for(name)
-        if index is None:
-            index = int(name) if str(name).isdigit() else None
         if index is None:
             return
         subprocess.run(
@@ -325,13 +326,19 @@ def build_tile(number, apps, is_focused, backend, is_selected=False):
 
 def main():
     backend = choose_backend(os.environ)
+    # Fetch workspaces and windows independently: if the larger get_tree /
+    # windows payload fails (more likely on a busy session), we still keep
+    # the valid focus info from get_workspaces. Each call falls back to
+    # empty so the overlay stays dismissable rather than crashing.
+    ipc_errors = (subprocess.CalledProcessError, json.JSONDecodeError, FileNotFoundError)
     try:
         workspaces = backend.workspaces()
+    except ipc_errors:
+        workspaces = []
+    try:
         windows = backend.windows()
-    except (subprocess.CalledProcessError, json.JSONDecodeError, FileNotFoundError):
-        # IPC unreachable: show the grid with everything empty rather than
-        # crashing, so the overlay stays dismissable.
-        workspaces, windows = [], {}
+    except ipc_errors:
+        windows = {}
     focused = next((w.get("name") for w in workspaces if w.get("focused")), None)
 
     window = Gtk.Window()
@@ -368,7 +375,7 @@ def main():
         apps = windows.get(number, [])
         tile = build_tile(number, apps, number == focused, backend,
                           is_selected=number == focused)
-        grid.attach(tile, index % 5, index // 5, 1, 1)
+        grid.attach(tile, index % GRID_COLUMNS, index // GRID_COLUMNS, 1, 1)
 
     backdrop.add(grid)
     window.add(backdrop)
@@ -395,6 +402,13 @@ def main():
                 context.add_class("selected")
             else:
                 context.remove_class("selected")
+
+    # The tiles were built before the cursor index was known (build_tile only
+    # gets is_selected for the focused workspace). If nothing is focused — IPC
+    # failure, or a non-grid workspace such as "chat" — no tile carries the
+    # class, so seed it here. Otherwise Enter would act with no visible cursor.
+    if focused not in WORKSPACES:
+        paint_selection(None, selection["index"])
 
     def on_key_press(_widget, event):
         # Must return a bool: GTK treats None as "not handled" and may warn.
