@@ -26,10 +26,12 @@ output "HDMI-A-2" {
     scale 1.3333333
 }
 
-// Top-left hot-corner: mouse-to-corner opens the overview (niri default).
+// Hot corners: DISABLED. niri defaults to opening the overview when the
+// pointer hits the top-left corner; that native overview is replaced by the
+// shared Python grid (Mod+Grave / Arch launcher), so the hot corner would be
+// a second, inconsistent way in. An empty block declares no active corners.
 gestures {
     hot-corners {
-        top-left
     }
 }
 
