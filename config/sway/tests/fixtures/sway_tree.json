@@ -1,0 +1,4 @@
+{"type": "root", "nodes": [{"type": "output", "name": "HDMI-A-2", "nodes": [
+  {"type": "workspace", "name": "2", "nodes": [{"type": "con", "id": 21, "app_id": "floorp", "name": "Inbox", "nodes": [], "floating_nodes": []}], "floating_nodes": []},
+  {"type": "workspace", "name": "5", "nodes": [{"type": "con", "id": 51, "app_id": "zcode", "name": "chat", "nodes": [], "floating_nodes": []}], "floating_nodes": []}
+], "floating_nodes": []}], "floating_nodes": []}

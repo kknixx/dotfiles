@@ -1,0 +1,4 @@
+[
+  {"num": 2, "name": "2", "focused": false, "visible": false, "output": "HDMI-A-2"},
+  {"num": 5, "name": "5", "focused": true, "visible": true, "output": "HDMI-A-2"}
+]

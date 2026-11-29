@@ -1,15 +1,19 @@
 #!/usr/bin/python3
-"""workspace_overview.py — visual overview of every sway workspace.
+"""workspace_overview.py — visual overview of every workspace (sway or niri).
 
 Opened by the Arch launcher in waybar. Renders a full-screen layer-shell
 overlay with one tile per workspace (1..10), lists the apps in each, and
-switches to the clicked workspace.
+switches to the clicked workspace. The compositor is detected from
+XDG_CURRENT_DESKTOP: sway talks swaymsg, niri talks `niri msg --json`.
 
-Esc, or a click on the backdrop, closes it without switching.
+Keyboard: arrows move a selection cursor across the 5x2 grid, Enter or Space
+activates the selected tile, 1-9/0 jump straight to a workspace, and Esc (or
+a click on the backdrop) closes the overlay without switching.
 
-Why a list of app names instead of live thumbnails: sway only renders the
-visible workspace, so `grim` cannot capture the hidden ones (unlike GNOME,
-where every workspace stays rendered). App names are the honest summary.
+Why a list of app names instead of live thumbnails: the compositor only
+renders the visible workspace, so `grim` cannot capture the hidden ones
+(unlike GNOME, where every workspace stays rendered). App names are the
+honest summary.
 """
 
 import json
@@ -31,7 +35,39 @@ from gi.repository import Gdk, GLib, Gtk, GtkLayerShell  # noqa: E402
 # sway names workspaces "1".."10"; Mod+0 selects the tenth.
 WORKSPACES = [str(n) for n in range(1, 11)]
 MAX_APPS_SHOWN = 3
-PID_FILE = pathlib.Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "sway-workspace-overview.pid"
+GRID_COLUMNS = 5
+PID_FILE = pathlib.Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "workspace-overview.pid"
+
+# Arrow keys move the selection cursor: Left/Right by one tile (wrapping
+# within the row), Up/Down by one row (wrapping between rows).
+ARROW_DELTAS = {
+    Gdk.KEY_Left: (-1, 0),
+    Gdk.KEY_Right: (1, 0),
+    Gdk.KEY_Up: (0, -1),
+    Gdk.KEY_Down: (0, 1),
+}
+
+
+def move_selection(index, keyval, count=len(WORKSPACES), columns=GRID_COLUMNS):
+    """Return the tile index an arrow key moves to, or None if it is not an arrow.
+
+    Wraps at every edge so the cursor can never leave the grid: Left from the
+    first column lands on the last column of the same row, Down from the last
+    row lands on the first. With a truncated final row, moves that would land
+    past the last tile are ignored (the cursor stays put) rather than clamped,
+    so repeated presses still wrap predictably.
+    """
+    delta = ARROW_DELTAS.get(keyval)
+    if delta is None or count <= 0:
+        return None
+    dx, dy = delta
+    row, col = divmod(min(index, count - 1), columns)
+    if dx:
+        col = (col + dx) % columns
+    else:
+        row = (row + dy) % (-(-count // columns))  # ceil: rows including a partial one
+    new_index = row * columns + col
+    return new_index if new_index < count else index
 
 
 def toggle_existing():
@@ -78,19 +114,7 @@ def main_entry():
     return 0
 
 
-def sway_json(*args):
-    """Return parsed `swaymsg -t <args> -r`, or None if sway is unreachable."""
-    try:
-        out = subprocess.run(
-            ["swaymsg", "-t", *args, "-r"],
-            capture_output=True, text=True, check=True,
-        ).stdout
-        return json.loads(out)
-    except (subprocess.CalledProcessError, json.JSONDecodeError, FileNotFoundError):
-        return None
-
-
-def collect_windows(tree):
+def collect_windows_sway(tree):
     """Map workspace name -> list of app labels (app_id, else XWayland class)."""
     found = {}
 
@@ -112,12 +136,112 @@ def collect_windows(tree):
     return found
 
 
-def switch_to(workspace):
-    # One argv element: swaymsg's getopt would otherwise swallow the flags.
-    subprocess.run(
-        ["swaymsg", f"workspace --no-auto-back-and-forth number {workspace}"],
-        capture_output=True, check=False,
-    )
+class SwayBackend:
+    """Sway IPC via swaymsg. Behaviour is unchanged from the pre-seam overlay."""
+
+    def __init__(self, ws_json=None, tree_json=None):
+        self._ws = ws_json
+        self._tree = tree_json
+
+    def _json(self, *args):
+        out = subprocess.run(
+            ["swaymsg", "-t", *args, "-r"],
+            capture_output=True, text=True, check=True,
+        ).stdout
+        return json.loads(out)
+
+    def workspaces(self):
+        ws = self._ws if self._ws is not None else self._json("get_workspaces")
+        return [{"name": str(w["name"]), "focused": bool(w.get("focused"))} for w in ws]
+
+    def windows(self):
+        tree = self._tree if self._tree is not None else self._json("get_tree")
+        return collect_windows_sway(tree)
+
+    def focus(self, name):
+        # One argv element: swaymsg's getopt would otherwise swallow the flags.
+        subprocess.run(
+            ["swaymsg", f"workspace --no-auto-back-and-forth number {name}"],
+            capture_output=True, check=False,
+        )
+
+
+class NiriBackend:
+    """niri IPC via `niri msg --json`. Only works inside a niri session.
+
+    Two schema details drive the code here (niri-ipc):
+      - Workspace.name is Option<String>: an unnamed workspace must surface
+        as its index, never as the string "None" (C1).
+      - Window.workspace_id is Option<u64>: windows with no (or an unknown)
+        workspace are skipped (C3).
+    And `niri msg action focus-workspace <n>` parses an integer as an
+    *index*, not a name, so a display name is resolved through the
+    workspaces JSON first (C2).
+    """
+
+    def __init__(self, ws_json=None, win_json=None):
+        self._ws = ws_json
+        self._win = win_json
+
+    def _json(self, what):
+        out = subprocess.run(
+            ["niri", "msg", "--json", what],
+            capture_output=True, text=True, check=True,
+        ).stdout
+        return json.loads(out)
+
+    def _workspaces_json(self):
+        return self._ws if self._ws is not None else self._json("workspaces")
+
+    @staticmethod
+    def _display_name(workspace):
+        # C1: Option<String> name; fall back to the numeric index.
+        name = workspace.get("name")
+        return str(name) if name is not None else str(workspace.get("idx"))
+
+    def workspaces(self):
+        return [{"name": self._display_name(w),
+                 "focused": bool(w.get("is_focused"))}
+                for w in self._workspaces_json()]
+
+    def windows(self):
+        ws = self._workspaces_json()
+        wins = self._win if self._win is not None else self._json("windows")
+        name_by_id = {w["id"]: self._display_name(w) for w in ws}
+        # Sparse: only workspaces that actually hold windows get a key.
+        found = {}
+        for win in wins:
+            # C3: skip workspace_id None/unknown.
+            name = name_by_id.get(win.get("workspace_id"))
+            if name is not None and win.get("app_id"):
+                found.setdefault(name, []).append(win["app_id"])
+        return found
+
+    def index_for(self, name):
+        """Resolve a grid display name to niri's numeric workspace index."""
+        for w in self._workspaces_json():
+            if self._display_name(w) == str(name):
+                return int(w["idx"])
+        return None
+
+    def focus(self, name):
+        # C2: niri parses an integer as an index, so send the resolved idx.
+        index = self.index_for(name)
+        if index is None:
+            index = int(name) if str(name).isdigit() else None
+        if index is None:
+            return
+        subprocess.run(
+            ["niri", "msg", "action", "focus-workspace", str(index)],
+            capture_output=True, check=False,
+        )
+
+
+def choose_backend(env):
+    """niri session -> NiriBackend; anything else (sway, unset) -> SwayBackend."""
+    if "niri" in env.get("XDG_CURRENT_DESKTOP", "").lower():
+        return NiriBackend()
+    return SwayBackend()
 
 
 CSS = b"""
@@ -138,6 +262,10 @@ window { background-color: transparent; }
   background-color: rgba(255, 255, 255, 0.16);
   border-color: #ffffff;
 }
+.tile.selected {
+  border-color: #1793d1;
+  background-color: rgba(23, 147, 209, 0.28);
+}
 
 .tile .number {
   color: rgba(255, 255, 255, 0.88);
@@ -154,7 +282,7 @@ window { background-color: transparent; }
 """
 
 
-def build_tile(number, apps, is_focused):
+def build_tile(number, apps, is_focused, backend, is_selected=False):
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
     box.set_valign(Gtk.Align.CENTER)
     box.set_halign(Gtk.Align.CENTER)
@@ -188,19 +316,23 @@ def build_tile(number, apps, is_focused):
         context.add_class("empty")
     if is_focused:
         context.add_class("focused")
-    button.connect("clicked", lambda *_: (switch_to(number), Gtk.main_quit()))
-    button.connect("key-press-event", lambda _button, event: (
-        switch_to(number), Gtk.main_quit(), True
-    )[2] if event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space)
-    else False)
+    if is_selected:
+        context.add_class("selected")
+    button.connect("clicked", lambda *_: (backend.focus(number), Gtk.main_quit()))
     button.set_tooltip_text(f"Switch to workspace {number}")
     return button
 
 
 def main():
-    workspaces = sway_json("get_workspaces") or []
+    backend = choose_backend(os.environ)
+    try:
+        workspaces = backend.workspaces()
+        windows = backend.windows()
+    except (subprocess.CalledProcessError, json.JSONDecodeError, FileNotFoundError):
+        # IPC unreachable: show the grid with everything empty rather than
+        # crashing, so the overlay stays dismissable.
+        workspaces, windows = [], {}
     focused = next((w.get("name") for w in workspaces if w.get("focused")), None)
-    windows = collect_windows(sway_json("get_tree"))
 
     window = Gtk.Window()
     window.set_decorated(False)
@@ -234,7 +366,8 @@ def main():
 
     for index, number in enumerate(WORKSPACES):
         apps = windows.get(number, [])
-        tile = build_tile(number, apps, number == focused)
+        tile = build_tile(number, apps, number == focused, backend,
+                          is_selected=number == focused)
         grid.attach(tile, index % 5, index // 5, 1, 1)
 
     backdrop.add(grid)
@@ -247,6 +380,22 @@ def main():
         Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
     )
 
+    # The arrow-key cursor. It starts on the focused workspace so the first
+    # Enter re-enters where the user already is, and the first arrow moves
+    # relative to what the overview shows as current.
+    selection = {"index": WORKSPACES.index(focused) if focused in WORKSPACES else 0}
+
+    def paint_selection(previous, current):
+        for index in (previous, current):
+            if index is None:
+                continue
+            context = grid.get_child_at(index % GRID_COLUMNS, index // GRID_COLUMNS) \
+                .get_style_context()
+            if index == current:
+                context.add_class("selected")
+            else:
+                context.remove_class("selected")
+
     def on_key_press(_widget, event):
         # Must return a bool: GTK treats None as "not handled" and may warn.
         if event.keyval == Gdk.KEY_Escape:
@@ -258,12 +407,20 @@ def main():
         if event.keyval == Gdk.KEY_grave:
             Gtk.main_quit()
             return True
+        if event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space):
+            backend.focus(WORKSPACES[selection["index"]])
+            Gtk.main_quit()
+            return True
+        target = move_selection(selection["index"], event.keyval)
+        if target is not None:
+            paint_selection(selection["index"], target)
+            selection["index"] = target
+            return True
         # Number shortcuts mirror sway's own binds: 1-9 pick that workspace,
         # 0 picks the tenth (Mod+0).
         char = Gdk.keyval_name(event.keyval) or ""
         if len(char) == 1 and char.isdigit():
-            target = "10" if char == "0" else char
-            switch_to(target)
+            backend.focus("10" if char == "0" else char)
             Gtk.main_quit()
             return True
         return False

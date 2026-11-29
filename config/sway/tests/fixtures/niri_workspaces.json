@@ -1,0 +1,6 @@
+[
+  {"id": 1, "idx": 1, "name": "1", "output": "HDMI-A-2", "is_active": false, "is_focused": false, "active_window_id": null},
+  {"id": 2, "idx": 2, "name": "2", "output": "HDMI-A-2", "is_active": false, "is_focused": false, "active_window_id": 11},
+  {"id": 3, "idx": 3, "name": "3", "output": "HDMI-A-2", "is_active": true, "is_focused": true, "active_window_id": 12},
+  {"id": 4, "idx": 4, "name": null, "output": "HDMI-A-2", "is_active": false, "is_focused": false, "active_window_id": null}
+]
