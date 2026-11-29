@@ -17,8 +17,14 @@ EOF
 
 case "$choice" in
   Logout)
-    # niri's quit with confirmation skipped returns to the login manager.
-    niri msg action quit --skip-confirmation 2>/dev/null
+    # Detect the running compositor so Logout works under both sway and niri.
+    case "${XDG_CURRENT_DESKTOP:-}" in
+      *niri*) niri msg action quit --skip-confirmation ;;
+      *sway*) swaymsg exit ;;
+      *)      # fallback: let the session manager handle it
+              systemctl --user stop graphical-session.target 2>/dev/null \
+                || loginctl terminate-session "$XDG_SESSION_ID" 2>/dev/null ;;
+    esac
     ;;
   Suspend)
     systemctl suspend
