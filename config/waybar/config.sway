@@ -7,13 +7,17 @@
   "modules-left": [
     // Arch launcher at the extreme left; opens the workspace overview.
     "custom/arch",
-    // Focused application name only (app_id, e.g. "floorp"). See the
-    // "sway/window" block below.
-    "sway/window"
+    // Focused application name only (app_id, e.g. "floorp"). One shared bar:
+    // sway/* modules render under sway, niri/* under niri; each compositor
+    // ignores the other's modules.
+    "sway/window",
+    "niri/window"
   ],
   "modules-center": [
-    // Static 10-workspace pill (1..10), centred per request.
-    "sway/workspaces"
+    // Static 10-workspace pill (1..10), centred per request. Same strip under
+    // sway (sway/workspaces) and niri (niri/workspaces).
+    "sway/workspaces",
+    "niri/workspaces"
   ],
   "modules-right": [
     // "custom/sysinfo",
@@ -79,6 +83,33 @@
     "format": "{app_id}",
     "max-length": 24,
     "tooltip": false
+  },
+  // niri equivalent of sway/window: same {app_id} readout, same cap.
+  "niri/window": {
+    "format": "{app_id}",
+    "max-length": 24,
+    "tooltip": false
+  },
+  // niri equivalent of sway/workspaces: same static 1..10 strip, same click
+  // handlers. niri keeps named workspaces alive, so the placeholders persist.
+  "niri/workspaces": {
+    "persistent-workspaces": {
+      "1": [],
+      "2": [],
+      "3": [],
+      "4": [],
+      "5": [],
+      "6": [],
+      "7": [],
+      "8": [],
+      "9": [],
+      "10": []
+    },
+    "format": "",
+    "tooltip": false,
+    "on-click": "activate",
+    "on-click-right": "wofi --show window",
+    "on-click-middle": "/home/kk/.config/sway/app_switcher.sh"
   },
   "clock": {
     "format": "{:%b %d %H:%M}",

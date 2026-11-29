@@ -94,7 +94,8 @@ spawn-at-startup "/usr/bin/gnome-keyring-daemon" "--start" "--components=secrets
 // the mpd systemd user service is disabled (its library was empty —
 // music_directory pointed at an empty ~/media/music — 0 songs, 70MB freed).
 // To restore: systemctl --user enable --now mpd, re-add the mpd-mpris spawn
-// line below, and uncomment the "mpd" module in ~/.config/waybar/config.niri.
+// line below, and uncomment the "mpd" module in ~/.config/waybar/config.sway
+// (the one bar shared with sway).
 // spawn-sh-at-startup "sleep 1; exec mpd-mpris"
 // Follow rule-pinned windows: switch to their workspace on open/move
 spawn-at-startup "python3" "/home/kk/.config/niri/ws_follow.py"
@@ -102,8 +103,9 @@ spawn-at-startup "elephant"
 spawn-at-startup "walker" "--gapplication-service"
 // Local waybar build (ampersand fork + niri/workspace-strip module). Explicit
 // absolute path so the stock distro binary is never picked up by PATH.
-// Launch goes through the shared launcher, which picks config.niri here and
-// config.hyprland under Hyprland (see ~/.config/waybar/launch.sh).
+// Launch goes through the shared launcher; niri and sway both load
+// config.sway (the single customized bar), Hyprland loads config.hyprland.
+// See ~/.config/waybar/launch.sh.
 spawn-at-startup "/home/kk/.config/waybar/launch.sh"
 // Hold cairo-dock until waybar's layer surface is registered (i.e. the bar
 // is actually up), instead of guessing a delay. Times out after ~15s so the

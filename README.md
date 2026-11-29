@@ -63,8 +63,9 @@ can leave the display permanently black on `nvidia-drm` wake. Lock with
   shell command line and kills the daemon it just started)
 - **waybar** — built locally from pinned upstream **0.16.0** plus
   `patches/waybar-workspace-strip.patch`. Installed to `~/.local/bin/waybar`
-  and started through `launch.sh`, which picks `config.sway` under sway and
-  `config.niri` under niri. Under sway the bar uses the stock
+  and started through `launch.sh`. One customized bar (`config.sway`) serves
+  both sway and niri: its module list carries `sway/*` and `niri/*` names, and
+  each compositor renders its own set. Under sway the bar uses the stock
   `sway/workspaces` module, so the patch is not required for this branch.
 - **dunst** (notifications, top-right) → `~/.config/dunst/dunstrc`
 - **configs** → `~/.config/{sway,waybar,dunst,foot,sunsetr}` (existing files

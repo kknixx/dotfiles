@@ -132,10 +132,12 @@ fi
 
 # ------------------------------------------------------------- 2. waybar
 # Built locally from a pinned upstream tag plus the workspace-strip patch
-# (adds the niri/workspace-strip module used by config.niri). Installed to
+# (adds the niri/workspace-strip module; the shared bar uses niri/workspaces,
+# not the strip, but the patch is kept for the local build). Installed to
 # ~/.local/bin/waybar so launch.sh starts exactly this binary instead of the
-# distro package. config.sway only needs the stock sway/workspaces module, so
-# the bar still works under sway even if this build is skipped.
+# distro package. config.sway (the shared sway+niri bar) only needs the stock
+# sway/workspaces + niri/workspaces modules, so the bar still works under
+# both sessions even if this build is skipped.
 log "2/7 Building waybar (upstream 0.16.0 + workspace-strip patch)"
 
 build_waybar_deps() {
@@ -181,7 +183,7 @@ if [ -f "$WAYBAR_PATCH" ]; then
     echo "waybar: built $WAYBAR_TAG + workspace-strip patch -> ~/.local/bin/waybar"
   else
     warn "could not clone waybar $WAYBAR_TAG — falling back to distro waybar"
-    warn "(config.sway works with stock waybar; config.niri's workspace-strip needs the patch)"
+    warn "(config.sway works with stock waybar; the workspace-strip module needs the patch)"
   fi
 else
   warn "patches/waybar-workspace-strip.patch missing — falling back to distro waybar"
