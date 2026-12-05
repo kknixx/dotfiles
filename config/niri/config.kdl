@@ -100,7 +100,6 @@ window-rule {
 // can start — otherwise portal calls (GTK file pickers, ghostty) time out
 // and apps launch slowly.
 spawn-at-startup "lxpolkit"
-spawn-at-startup "dunst"
 spawn-at-startup "swaybg" "-m" "fill" "-i" "/home/kk/Pictures/nerivill-seagull-1912620.jpg"
 spawn-at-startup "/usr/bin/gnome-keyring-daemon" "--start" "--components=secrets,ssh,pkcs11"
 // dotfriedrice bar backends. mpd + mpd-mpris are NOT run as of 2026-11-28:
@@ -224,8 +223,8 @@ binds {
     Mod+Shift+Up { move-window-up; }
     Mod+Shift+Right { move-column-right; }
 
-    // Clear all notifications (dunst)
-    Mod+Backspace repeat=false { spawn-sh "dunstctl close-all"; }
+    // Clear all notifications (mako)
+    Mod+Backspace repeat=false { spawn-sh "makoctl dismiss -a"; }
 
     // Pull the neighboring column's window into this column's bottom (and back out)
     Mod+Shift+Ctrl+Left { consume-or-expel-window-left; }
