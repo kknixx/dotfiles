@@ -107,6 +107,26 @@
   color: #1793d1;
 }
 
+/* SoundBar "Pulse" visualiser (custom/soundbar). The pill mirrors the
+   #workspaces capsule: rgba(58,58,58,0.90), 9999px radius, 2px top/bottom
+   margin, 0 7px padding — and min-height:28px pins the box to the capsule's
+   28px height (waybar stretches the module to the 32px bar, minus margins).
+   Bars stay the extension's near-white; 20px block glyphs plus the script's
+   --gap 6 Pango letter-spacing reproduce the Pulse proportions. */
+#custom-soundbar {
+  background-color: rgba(58, 58, 58, 0.90);
+  border-radius: 9999px;
+  margin: 2px 6px;
+  min-height: 28px;
+  padding: 0 7px;
+}
+
+#custom-soundbar label {
+  font-size: 20px;
+  color: rgba(222, 221, 218, 1.00);
+  min-height: 0;
+}
+
 /* Focused app name on the left: quieter than the rest of the bar. */
 #window {
   color: rgba(255, 255, 255, 0.75);

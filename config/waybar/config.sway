@@ -14,6 +14,10 @@
     "niri/window"
   ],
   "modules-center": [
+    // SoundBar "Pulse" visualiser (port of the soundbar GNOME extension's
+    // pulse mode): cava-driven white glyph bars in a grey pill; hides
+    // entirely on silence/mute. Sits left of the workspace strip.
+    "custom/soundbar",
     // Static 10-workspace pill (1..10), centred per request. Same strip under
     // sway (sway/workspaces) and niri (niri/workspaces).
     "sway/workspaces",
@@ -77,6 +81,20 @@
     "tooltip": true,
     "tooltip-format": "Workspace overview",
     "on-click": "/home/kk/.config/sway/workspace_overview.py"
+  },
+  // SoundBar "Pulse" visualiser. scripts/soundbar.py owns its cava child
+  // (terminated on exit — no orphans after bar restarts) and streams one
+  // glyph line per cava frame; an empty line on silence/mute plus
+  // hide-empty-text makes the whole module vanish. Tuning flags live in the
+  // exec string (Q7-a); the ones below mirror the extension's saved dconf.
+  // Further flags: --noise 120 --zero-frames 3 --rise 0.55 --fall 1.0
+  // --hide-silence 1 --min-h 2 --max-h 32 --min-active 4.
+  "custom/soundbar": {
+    "format": "{}",
+    "exec": "$HOME/.config/waybar/scripts/soundbar.py --bars 11 --bins 32 --fps 20 --sens 120 --gap 6",
+    "hide-empty-text": true,
+    "restart-interval": 3600,
+    "tooltip": false
   },
   // Focused window's application only (app_id), e.g. "floorp". No title.
   "sway/window": {

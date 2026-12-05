@@ -90,7 +90,7 @@ if [ "$INSTALL_DEPS" -eq 1 ]; then
         imagemagick brightnessctl jq swaybg gnome-keyring keyd \
         autotiling playerctl bluez bluez-utils networkmanager \
         ttf-cascadia-mono-nerd pavucontrol btop \
-        python-gobject gtk3 gtk-layer-shell
+        python-gobject gtk3 gtk-layer-shell cava
       # GPU module (scripts/gpu.sh) needs nvidia-smi from nvidia-utils.
       pkg_install nvidia-utils 2>/dev/null || \
         warn "nvidia-utils not in repos — install it with your NVIDIA driver (GPU module needs nvidia-smi)"
@@ -234,7 +234,8 @@ chmod +x "$TARGET_HOME/.config/sway/"*.sh \
          "$TARGET_HOME/.config/sway/"*.py \
          "$TARGET_HOME/.config/waybar/launch.sh" \
          "$TARGET_HOME/.config/waybar/power-menu.sh" \
-         "$TARGET_HOME/.config/waybar/scripts/"*.sh 2>/dev/null || true
+         "$TARGET_HOME/.config/waybar/scripts/"*.sh \
+         "$TARGET_HOME/.config/waybar/scripts/"*.py 2>/dev/null || true
 
 # keyd: tapping Super alone synthesizes Mod+Grave (sway binds that to wofi's
 # window list). Optional — without it, Mod+Grave still works and Super stays

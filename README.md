@@ -112,7 +112,7 @@ Two sway quirks these scripts work around, worth knowing if you edit them:
 
 Core: `sway foot wofi dunst grim slurp wl-clipboard swaylock imagemagick
 brightnessctl jq swaybg gnome-keyring autotiling playerctl bluez
-networkmanager keyd pavucontrol btop python-gobject gtk3 gtk-layer-shell`
+networkmanager keyd pavucontrol btop python-gobject gtk3 gtk-layer-shell cava`
 
 GPU module: `nvidia-utils` (provides `nvidia-smi`). Without it the GPU module
 renders nothing — it fails soft rather than erroring.
@@ -143,7 +143,11 @@ with the apps in each. Sway only renders the visible workspace, so real
 thumbnails of hidden workspaces are not possible; app names are the honest
 summary.
 
-Centre: **static 10-workspace strip**. `persistent-workspaces` makes waybar
+Centre: **SoundBar “Pulse” visualiser**, then the **static 10-workspace strip**.
+`scripts/soundbar.py` (stdlib-only) runs `cava` on its own generated config and
+streams one Pango glyph line per frame; an empty line on silence/mute plus
+`hide-empty-text` (stock in waybar 0.16) makes the grey pill vanish entirely.
+Tuning flags live in the module's `exec` string. `persistent-workspaces` makes waybar
 render all ten positions even though sway destroys empty workspaces, so the
 strip never changes width. It sits inside one rounded dark-grey capsule, with
 three dot tiers: empty = dim, occupied = bright, focused = wide white pill.
